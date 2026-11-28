@@ -112,9 +112,13 @@ export function UserDetailsDialog({ user, open, onOpenChange }: UserDetailsDialo
                   <div className="space-y-2">
                     <p className="text-sm font-medium text-muted-foreground">Expiração do Plano</p>
                     <p className="text-sm">
-                      {user.expires_at 
-                        ? new Date(user.expires_at).toLocaleDateString('pt-BR')
-                        : 'Ilimitado'}
+                      {user.is_unlimited
+                        ? 'Ilimitado'
+                        : user.status === 'pending'
+                          ? 'Aguardando pagamento'
+                          : user.expires_at
+                            ? new Date(user.expires_at).toLocaleDateString('pt-BR')
+                            : 'Sem prazo definido'}
                     </p>
                   </div>
                 </div>
