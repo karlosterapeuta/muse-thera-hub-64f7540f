@@ -1,5 +1,9 @@
 project_id = "jztbkimlcrfndooyhohg"
 
+# Keep the plan checkout endpoint behind Supabase JWT verification.
+[functions.create-plan-payment]
+verify_jwt = true
+
 # Mantém o gateway autenticado: a função ainda valida o JWT com auth.getUser.
 [functions.clinical-documents]
 verify_jwt = true
