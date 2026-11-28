@@ -32,9 +32,10 @@ export default function Users() {
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
 
   // Helper function to calculate plan type based on duration
-  const getPlanType = (profile: { expires_at?: string | null; plan_start_date?: string | null }): string => {
+  const getPlanType = (profile: { expires_at?: string | null; plan_start_date?: string | null; is_unlimited?: boolean }): string => {
+    if (profile.is_unlimited === true) return 'unlimited';
     if (!profile.expires_at || !profile.plan_start_date) {
-      return 'unlimited';
+      return 'other';
     }
     
     const start = new Date(profile.plan_start_date);
@@ -81,7 +82,7 @@ export default function Users() {
         const now = new Date();
         
         if (expirationFilter === "unlimited") {
-          matchesExpiration = !user.expires_at;
+          matchesExpiration = user.is_unlimited === true;
         } else if (expirationFilter === "expired") {
           matchesExpiration = user.expires_at ? new Date(user.expires_at) < now : false;
         } else if (expirationFilter === "expiring_7") {
@@ -101,7 +102,7 @@ export default function Users() {
             matchesExpiration = daysUntil > 7 && daysUntil <= 30;
           }
         } else if (expirationFilter === "active") {
-          matchesExpiration = !user.expires_at || new Date(user.expires_at) >= now;
+          matchesExpiration = user.status === 'active' && (user.is_unlimited === true || Boolean(user.expires_at && new Date(user.expires_at) >= now));
         }
       }
       

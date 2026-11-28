@@ -15,7 +15,7 @@ export function UserStats({ users }: UserStatsProps) {
 
   // Calculate plan statistics
   const now = new Date();
-  const unlimitedPlans = users.filter(user => !user.expires_at).length;
+  const unlimitedPlans = users.filter(user => user.is_unlimited === true).length;
   const expiredPlans = users.filter(user => {
     if (!user.expires_at) return false;
     return new Date(user.expires_at) < now;

@@ -57,7 +57,7 @@ export function UserRow({
       </TableCell>
       <TableCell>
         <div className="flex flex-col gap-1">
-          <ExpirationBadge expiresAt={user.expires_at} />
+          <ExpirationBadge expiresAt={user.expires_at} isUnlimited={user.is_unlimited} status={user.status} />
           {user.expires_at && (
             <div className="text-xs text-muted-foreground">
               {new Date(user.expires_at).toLocaleDateString('pt-BR')}

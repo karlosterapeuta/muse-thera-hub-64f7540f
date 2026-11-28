@@ -60,6 +60,7 @@ export function useUsers() {
           status,
           expires_at,
           plan_start_date,
+          is_unlimited,
           user_roles (
             role
           )
