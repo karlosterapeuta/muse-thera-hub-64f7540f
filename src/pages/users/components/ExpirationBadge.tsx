@@ -3,14 +3,33 @@ import { Calendar, Clock, Infinity } from "lucide-react";
 
 interface ExpirationBadgeProps {
   expiresAt: string | null;
+  isUnlimited: boolean;
+  status: string;
 }
 
-export function ExpirationBadge({ expiresAt }: ExpirationBadgeProps) {
-  if (!expiresAt) {
+export function ExpirationBadge({ expiresAt, isUnlimited, status }: ExpirationBadgeProps) {
+  if (status === "pending") {
+    return (
+      <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200">
+        <Clock className="w-3 h-3 mr-1" />
+        Aguardando pagamento
+      </Badge>
+    );
+  }
+
+  if (isUnlimited) {
     return (
       <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-emerald-200">
         <Infinity className="w-3 h-3 mr-1" />
         Ilimitado
+      </Badge>
+    );
+  }
+
+  if (!expiresAt) {
+    return (
+      <Badge variant="outline">
+        Sem prazo definido
       </Badge>
     );
   }
