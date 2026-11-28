@@ -11,6 +11,7 @@ export type Profile = {
   status: string;
   expires_at: string | null;
   plan_start_date: string | null;
+  is_unlimited: boolean;
   user_roles: UserRole[];
   email?: string;
 }
