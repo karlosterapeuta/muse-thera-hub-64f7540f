@@ -27,7 +27,7 @@ export function PlanStatusCard({ userId }: { userId: string | null }) {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("created_at, expires_at, plan_start_date")
+        .select("created_at, expires_at, plan_start_date, is_unlimited, status")
         .eq("id", user.id)
         .single();
 
@@ -50,7 +50,8 @@ export function PlanStatusCard({ userId }: { userId: string | null }) {
         planStartDate,
         expiresAt,
         daysRemaining,
-        isUnlimited: !expiresAt,
+        isUnlimited: profile.is_unlimited === true,
+        isPending: profile.status === "pending",
       };
     },
     staleTime: 1000 * 60 * 5,
@@ -70,6 +71,15 @@ export function PlanStatusCard({ userId }: { userId: string | null }) {
   const getStatusBadge = () => {
     if (!planData) return null;
     
+    if (planData.isPending) {
+      return (
+        <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+          <Clock className="h-3 w-3 mr-1" />
+          Aguardando pagamento
+        </Badge>
+      );
+    }
+
     if (planData.isUnlimited) {
       return (
         <Badge className="bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300">
@@ -173,8 +183,10 @@ export function PlanStatusCard({ userId }: { userId: string | null }) {
                   <Infinity className="h-4 w-4" />
                   Sem limite
                 </span>
+              ) : planData.expiresAt ? (
+                <span className="text-white">{formatDate(planData.expiresAt)}</span>
               ) : (
-                <span className="text-white">{formatDate(planData.expiresAt!)}</span>
+                <span className="text-white">Aguardando pagamento</span>
               )}
             </span>
           </div>
