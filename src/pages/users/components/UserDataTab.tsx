@@ -51,7 +51,9 @@ export function UserDataTab({ user }: UserDataTabProps) {
   };
 
   const getAccessLimit = () => {
-    if (!user.expires_at) return "Ilimitado";
+    if (user.status === "pending") return "Aguardando pagamento";
+    if (user.is_unlimited) return "Ilimitado";
+    if (!user.expires_at) return "Sem prazo definido";
     
     const expiresAt = new Date(user.expires_at);
     const now = new Date();
@@ -61,7 +63,7 @@ export function UserDataTab({ user }: UserDataTabProps) {
     if (diffDays <= 30) return `${diffDays} dias`;
     if (diffDays <= 180) return `${Math.round(diffDays / 30)} meses`;
     if (diffDays <= 365) return "1 ano";
-    return "Ilimitado";
+    return "Mais de 1 ano";
   };
 
   const getRole = () => {
