@@ -181,6 +181,8 @@ const App = () => {
             <Route path="plano" element={<PlanRenewalPage />} />
             <Route path="captacao" element={<CaptacaoModule />} />
             <Route path="professional" element={<Professional />} />
+            <Route path="professional/carimbo-digital" element={<DigitalStamp />} />
+            <Route path="digital-stamp" element={<Navigate to="/professional/carimbo-digital" replace />} />
             <Route path="patients" element={<Patients />} />
             <Route path="patient-history" element={<PatientHistory />} />
             <Route path="anamnesis/*" element={<Anamnesis />} />
