@@ -1,25 +1,21 @@
 import {
-  BarChart2,
-  Users,
-  UserCircle,
-  DollarSign,
-  ListChecks,
-  Waves,
-  UsersRound,
-  Database,
-  LayoutDashboard,
-  Bot,
-  FolderOpen,
-  History,
-  CreditCard,
-  ClipboardList,
-  Briefcase,
-  BookOpen,
+  BarChart2, Users, UserCircle, DollarSign, ListChecks, Waves, UsersRound,
+  Database, LayoutDashboard, Bot, FolderOpen, History, CreditCard,
+  ClipboardList, Briefcase, BookOpen, Stamp, IdCard,
 } from "lucide-react";
 
 export const mainMenuItems = [
+  {
+    icon: UserCircle,
+    text: "Perfil profissional",
+    path: "/professional",
+    gradient: "from-emerald-600 to-green-700",
+    children: [
+      { icon: IdCard, text: "Dados profissionais", path: "/professional" },
+      { icon: Stamp, text: "Assinatura e carimbo digital", path: "/professional/carimbo-digital" },
+    ],
+  },
   { icon: BarChart2, text: "Dashboard", path: "/dashboard", gradient: "from-emerald-600 to-green-700" },
-  { icon: UserCircle, text: "Perfil profissional", path: "/professional", gradient: "from-emerald-600 to-green-700" },
   { icon: CreditCard, text: "Meu plano", path: "/plano", gradient: "from-emerald-600 to-green-700" },
 ];
 

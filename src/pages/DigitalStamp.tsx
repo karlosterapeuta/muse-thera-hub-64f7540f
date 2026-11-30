@@ -11,7 +11,6 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useProfessionalData } from '@/hooks/useProfessionalData';
 import { useQueryClient } from '@tanstack/react-query';
-import { ProfessionalSectionNav } from './Professional/components/ProfessionalSectionNav';
 
 export default function DigitalStamp() {
   const { data: professionalData } = useProfessionalData();
@@ -292,7 +291,6 @@ export default function DigitalStamp() {
 
   return (
     <div className="container mx-auto p-3 sm:p-4 md:p-6 lg:p-8 max-w-7xl">
-      <ProfessionalSectionNav />
       <header className="text-center mb-6 sm:mb-8">
         <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground px-2">
           Assinatura e Carimbo Digital MuseTera
