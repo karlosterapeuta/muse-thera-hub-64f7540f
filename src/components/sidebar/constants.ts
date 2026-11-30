@@ -6,7 +6,6 @@ import {
   ListChecks,
   Waves,
   UsersRound,
-  Stamp,
   Database,
   LayoutDashboard,
   Bot,
@@ -38,7 +37,6 @@ export const toolsMenuItems = [
 
 export const managementMenuItems = [
   { icon: DollarSign, text: "Gestão financeira", path: "/finance", gradient: "from-emerald-600 to-green-700" },
-  { icon: Stamp, text: "Carimbo digital", path: "/digital-stamp", gradient: "from-emerald-600 to-green-700" },
   { icon: Briefcase, text: "Vagas", path: "/vagas", gradient: "from-emerald-600 to-green-700", isNew: true },
   { icon: FolderOpen, text: "Recursos", path: "/resources", gradient: "from-emerald-600 to-green-700" },
   { icon: BookOpen, text: "Cursos", path: "/courses", gradient: "from-emerald-600 to-green-700" },
