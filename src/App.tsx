@@ -233,7 +233,7 @@ const App = () => {
             <Route path="hawkins" element={<Hawkins />} />
             <Route path="users" element={<Users />} />
             <Route path="invite-codes" element={<InviteCodes />} />
-          <Route path="digital-stamp" element={<DigitalStamp />} />
+          <Route path="digital-stamp" element={<Navigate to="/professional/carimbo-digital" replace />} />
             <Route path="install" element={<Install />} />
             <Route path="courses" element={<CoursesPage />} />
             <Route path="courses/:courseId" element={<CoursePlayerPage />} />
