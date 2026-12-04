@@ -72,6 +72,7 @@ import { TEA_CLINICAL_REVIEWS } from "./utils/clinicalReviews";
 import { ParameterRubric } from "./components/ParameterRubric";
 import { isScored, levelScore, summarizeSubdomain, summarizeDomain, summarizeEvaluation, parameterKey } from "@/utils/museteraScoring";
 import { Document, Packer, Paragraph, AlignmentType, ImageRun } from "docx";
+import { saveAs } from "file-saver";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
@@ -134,14 +135,7 @@ const downloadPdfAsWordPages = async (pdfBlob: Blob, title: string, filename: st
       }],
     });
     const wordBlob = await Packer.toBlob(doc);
-    const url = URL.createObjectURL(wordBlob);
-    const anchor = window.document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    window.document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    saveAs(wordBlob, filename);
   } finally {
     await pdf.destroy();
   }
@@ -652,7 +646,8 @@ function EvaluationForm({ requested }: { requested: string }) {
       };
 
       const pdfInst1 = html2pdf().set(opt).from(root);
-      await pdfInst1.save(); // Download only; do not re-render or overwrite saved clinical documents.
+      const pdfBlob = await pdfInst1.outputPdf("blob");
+      saveAs(pdfBlob, opt.filename); // Download only; do not re-render or overwrite saved clinical documents.
       
       } finally {
         cleanup();
@@ -957,14 +952,7 @@ function EvaluationForm({ requested }: { requested: string }) {
           `${filenameBase}.docx`,
         );
       } else {
-        const url = URL.createObjectURL(pdfBlob);
-        const anchor = window.document.createElement("a");
-        anchor.href = url;
-        anchor.download = `${filenameBase}.pdf`;
-        window.document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+        saveAs(pdfBlob, `${filenameBase}.pdf`);
         savePDFToStorage(pdfBlob, `${filenameBase}.pdf`, "evaluation").catch((error) => console.warn(error));
       }
 

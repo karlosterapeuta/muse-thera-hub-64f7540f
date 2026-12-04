@@ -77,18 +77,6 @@ export default defineConfig(({ mode }) => ({
         importScripts: ['/sw-push.js'],
       runtimeCaching: [
           {
-            urlPattern: /\.html$/,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'html-cache',
-              networkTimeoutSeconds: 3,
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24
-              }
-            }
-          },
-          {
             urlPattern: /\.(js|css)$/,
             handler: 'StaleWhileRevalidate',
             options: {
