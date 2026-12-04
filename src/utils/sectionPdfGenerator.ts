@@ -14,36 +14,20 @@ interface SectionPdfOptions {
   scale?: number;
 }
 
-async function mapWithConcurrency<T, R>(
-  items: T[],
-  limit: number,
-  mapper: (item: T, index: number) => Promise<R>
-): Promise<R[]> {
-  const results: R[] = [];
-  let nextIndex = 0;
-
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (nextIndex < items.length) {
-      const currentIndex = nextIndex;
-      nextIndex += 1;
-      results[currentIndex] = await mapper(items[currentIndex], currentIndex);
-    }
+async function canvasToJpegBytes(canvas: HTMLCanvasElement): Promise<Uint8Array> {
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (result) => result ? resolve(result) : reject(new Error('Não foi possível codificar uma seção do PDF.')),
+      'image/jpeg',
+      0.94,
+    );
   });
-
-  await Promise.all(workers);
-  return results;
+  return new Uint8Array(await blob.arrayBuffer());
 }
 
 /**
- * Renderiza um componente React off-screen, captura cada bloco
- * `[data-pdf-section]` como imagem e monta um PDF A4 paginando por seção.
- *
- * Garantias:
- *  - Nunca corta uma seção no meio: se não couber, nova página.
- *  - Sem páginas em branco: só adiciona página quando há conteúdo.
- *  - Sem dependência de pagebreak CSS frágil do html2pdf.
- *
- * Retorna o Blob do PDF — o caller decide se faz preview e/ou save.
+ * Renderiza um componente React off-screen e monta um PDF A4 por seção.
+ * Processa no máximo duas capturas por lote para limitar o uso de memória.
  */
 export async function generateSectionPdf(
   element: ReactElement,
@@ -54,10 +38,7 @@ export async function generateSectionPdf(
   const { root, ready, cleanup } = renderForPdf(element);
   await ready;
   try {
-    const sections = Array.from(
-      root.querySelectorAll('[data-pdf-section]')
-    ) as HTMLElement[];
-
+    const sections = Array.from(root.querySelectorAll('[data-pdf-section]')) as HTMLElement[];
     if (sections.length === 0) {
       throw new Error('Nenhuma seção [data-pdf-section] encontrada.');
     }
@@ -69,11 +50,13 @@ export async function generateSectionPdf(
       compress: true,
     });
 
-    // Captura com concorrência baixa: mais estável em celular/tablet e evita estouro de memória.
-    const canvases = await mapWithConcurrency(
-      sections,
-      4,
-      async (sec) =>
+    let currentY = MARGIN_MM;
+    let isFirstOnPage = true;
+
+    // Captura em pequenos lotes: evita manter todos os canvases do relatório na memória.
+    for (let start = 0; start < sections.length; start += 2) {
+      const batch = sections.slice(start, start + 2);
+      const canvases = await Promise.all(batch.map((sec) =>
         html2canvas(sec, {
           scale,
           backgroundColor: '#ffffff',
@@ -83,42 +66,42 @@ export async function generateSectionPdf(
           windowWidth: Math.max(sec.scrollWidth, sec.offsetWidth, 720),
           imageTimeout: 4000,
         })
-    );
+      ));
 
-    let currentY = MARGIN_MM;
-    let isFirstOnPage = true;
+      for (const canvas of canvases) {
+        if (canvas.width === 0 || canvas.height === 0) continue;
 
-    for (const canvas of canvases) {
-      const heightMM = (canvas.height * CONTENT_W_MM) / canvas.width;
-      const spaceLeft = A4_H_MM - MARGIN_MM - currentY;
+        const heightMM = (canvas.height * CONTENT_W_MM) / canvas.width;
+        const spaceLeft = A4_H_MM - MARGIN_MM - currentY;
 
-      if (!isFirstOnPage && heightMM > spaceLeft) {
-        pdf.addPage();
-        currentY = MARGIN_MM;
-        isFirstOnPage = true;
+        if (!isFirstOnPage && heightMM > spaceLeft) {
+          pdf.addPage();
+          currentY = MARGIN_MM;
+          isFirstOnPage = true;
+        }
+
+        const imageBytes = await canvasToJpegBytes(canvas);
+        const maxHeight = A4_H_MM - MARGIN_MM * 2;
+        let drawW = CONTENT_W_MM;
+        let drawH = heightMM;
+        if (drawH > maxHeight) {
+          const ratio = maxHeight / drawH;
+          drawH = maxHeight;
+          drawW = CONTENT_W_MM * ratio;
+        }
+
+        // Uint8Array evita criar uma string Base64 grande para cada seção.
+        pdf.addImage(imageBytes, 'JPEG', MARGIN_MM, currentY, drawW, drawH);
+        currentY += drawH + GAP_MM;
+        isFirstOnPage = false;
+
+        // Libera a memória do canvas assim que a imagem entra no PDF.
+        canvas.width = 0;
+        canvas.height = 0;
       }
-
-      if (canvas.width === 0 || canvas.height === 0) continue;
-
-      // JPEG de alta qualidade reduz bastante o tamanho intermediário e o tempo de serialização.
-      const imgData = canvas.toDataURL('image/jpeg', 0.94);
-
-      const maxHeight = A4_H_MM - MARGIN_MM * 2;
-      let drawW = CONTENT_W_MM;
-      let drawH = heightMM;
-      if (drawH > maxHeight) {
-        const ratio = maxHeight / drawH;
-        drawH = maxHeight;
-        drawW = CONTENT_W_MM * ratio;
-      }
-
-      pdf.addImage(imgData, 'JPEG', MARGIN_MM, currentY, drawW, drawH);
-      currentY += drawH + GAP_MM;
-      isFirstOnPage = false;
     }
 
-    const blob = pdf.output('blob') as Blob;
-    return blob;
+    return pdf.output('blob') as Blob;
   } finally {
     cleanup();
   }
