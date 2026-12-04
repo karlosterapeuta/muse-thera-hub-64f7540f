@@ -3,7 +3,6 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from 'vite-plugin-pwa';
 
-
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   define: {
@@ -20,8 +19,9 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      injectRegister: null, // Desabilita injeção automática, usaremos registro manual
+      // A aplicação controla o momento de ativar a nova versão para proteger formulários.
+      registerType: 'prompt',
+      injectRegister: null,
       manifest: {
         name: 'Musetera - Terapia Musical',
         short_name: 'Musetera',
@@ -35,35 +35,11 @@ export default defineConfig(({ mode }) => ({
         id: '/',
         categories: ['health', 'music', 'therapy'],
         icons: [
-          {
-            src: '/icon-original.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any'
-          },
-          {
-            src: '/icon-original.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable'
-          },
-          {
-            src: '/icon-original.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'any'
-          },
-          {
-            src: '/icon-original.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'maskable'
-          },
-          {
-            src: '/apple-touch-icon.png',
-            sizes: '180x180',
-            type: 'image/png'
-          }
+          { src: '/icon-original.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icon-original.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icon-original.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icon-original.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }
         ]
       },
       includeAssets: ['icon-original.png', 'apple-touch-icon.png', 'manifest.json', 'sw-push.js'],
@@ -71,28 +47,17 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/login/, /^\/reset-password/],
-        skipWaiting: true,
-        clientsClaim: true,
+        skipWaiting: false,
+        clientsClaim: false,
         cleanupOutdatedCaches: true,
         importScripts: ['/sw-push.js'],
-      runtimeCaching: [
-          {
-            urlPattern: /\.(js|css)$/,
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'static-resources',
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 // 1 hora
-              }
-            }
-          },
+        runtimeCaching: [
           {
             urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
             handler: 'NetworkOnly'
           },
           {
-            urlPattern: /\.(png|jpg|jpeg|svg|gif|webp)$/,
+            urlPattern: /\.(png|jpg|jpeg|svg|gif|webp)$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'images-cache',
@@ -111,21 +76,15 @@ export default defineConfig(({ mode }) => ({
                 maxEntries: 10,
                 maxAgeSeconds: 60 * 60 * 24 * 365
               },
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
+              cacheableResponse: { statuses: [0, 200] }
             }
           }
         ]
       },
-      devOptions: {
-        enabled: false
-      }
+      devOptions: { enabled: false }
     })
   ].filter(Boolean),
   resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
+    alias: { "@": path.resolve(__dirname, "./src") },
   },
 }));
