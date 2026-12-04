@@ -1,183 +1,160 @@
-// Version generated at build time
+// Build version injected by Vite. This is metadata only: it must never trigger
+// destructive cache, cookie, localStorage, or sessionStorage cleanup.
 const APP_VERSION = __APP_VERSION__;
-
 const VERSION_KEY = 'app_version';
-const RELOAD_FLAG = 'app_version_reloading';
 
-// Keys to preserve during cache cleanup
-const PRESERVED_PREFIXES = ['theme', 'sb-'];
+type UpdateCallback = () => void;
+let pendingUpdate: UpdateCallback | null = null;
+let updateCheckTimer: number | null = null;
+let versionPollInterval: number | null = null;
+let currentFingerprint: string | null = null;
+let fingerprintCheckInFlight = false;
 
-function shouldPreserveKey(key: string): boolean {
-  return PRESERVED_PREFIXES.some(prefix => key.startsWith(prefix));
+const editedControls = new Map<Element, string>();
+
+function controlValue(element: Element): string {
+  if (element instanceof HTMLInputElement) {
+    if (element.type === 'checkbox' || element.type === 'radio') {
+      return element.checked ? 'checked' : 'unchecked';
+    }
+    if (element.type === 'file') {
+      return Array.from(element.files ?? []).map(file => `${file.name}:${file.size}:${file.lastModified}`).join('|');
+    }
+    return element.value;
+  }
+  if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
+    return element.value;
+  }
+  if (element instanceof HTMLElement && element.isContentEditable) {
+    return element.innerHTML;
+  }
+  return '';
 }
 
-function clearCookies(): void {
-  try {
-    const cookies = document.cookie.split(';');
-    for (const cookie of cookies) {
-      const eqPos = cookie.indexOf('=');
-      const name = (eqPos > -1 ? cookie.substring(0, eqPos) : cookie).trim();
-      if (!name) continue;
-      // Preserve Supabase auth cookies (avoid forcing logout)
-      if (name.startsWith('sb-')) continue;
-
-      const paths = ['/', window.location.pathname];
-      const domains = ['', window.location.hostname, `.${window.location.hostname}`];
-      for (const path of paths) {
-        for (const domain of domains) {
-          document.cookie =
-            `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=${path}` +
-            (domain ? `;domain=${domain}` : '');
-        }
-      }
-    }
-  } catch (error) {
-    console.warn('[VersionManager] Falha ao limpar cookies:', error);
-  }
+function rememberControl(element: Element): void {
+  if (!editedControls.has(element)) editedControls.set(element, controlValue(element));
 }
 
-async function clearAllCaches(): Promise<void> {
-  try {
-    // 1. Clear Cache API (Service Worker caches)
-    if ('caches' in window) {
-      const cacheNames = await caches.keys();
-      await Promise.all(cacheNames.map(name => caches.delete(name)));
-      console.log('[VersionManager] Caches do SW limpos:', cacheNames);
+function trackEditedControls(): void {
+  document.addEventListener('focusin', event => {
+    const target = event.target;
+    if (target instanceof Element && target.matches('input, textarea, select, [contenteditable="true"]')) {
+      rememberControl(target);
     }
+  }, true);
 
-    // 2. Unregister all Service Workers
-    if ('serviceWorker' in navigator) {
-      const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(registrations.map(reg => reg.unregister()));
-      console.log('[VersionManager] Service Workers desregistrados:', registrations.length);
-    }
+  const updateDirtyState = (event: Event) => {
+    const target = event.target;
+    if (!(target instanceof Element) || !target.matches('input, textarea, select, [contenteditable="true"]')) return;
+    rememberControl(target);
+    if (editedControls.get(target) === controlValue(target)) editedControls.delete(target);
+  };
 
-    // 3. Clean localStorage (preserve essential keys)
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && !shouldPreserveKey(key) && key !== RELOAD_FLAG) {
-        keysToRemove.push(key);
-      }
-    }
-    keysToRemove.forEach(key => localStorage.removeItem(key));
-    console.log('[VersionManager] localStorage limpo, removidos:', keysToRemove.length);
-
-    // 4. Clear sessionStorage
-    Object.keys(sessionStorage)
-      .filter(key => key !== "musetera-eval-draft" && !key.startsWith("musetera-eval-draft:"))
-      .forEach(key => sessionStorage.removeItem(key));
-    console.log('[VersionManager] sessionStorage limpo');
-
-    // 5. Clear cookies (preserve Supabase auth cookies)
-    clearCookies();
-    console.log('[VersionManager] cookies limpos (auth preservada)');
-  } catch (error) {
-    console.error('[VersionManager] Erro ao limpar caches:', error);
-  }
+  document.addEventListener('input', updateDirtyState, true);
+  document.addEventListener('change', updateDirtyState, true);
 }
 
-/**
- * Check app version and clear all caches if outdated.
- * Returns true if a reload is needed (caller should skip rendering).
- */
-export async function checkVersionAndCleanup(): Promise<boolean> {
-  const savedVersion = localStorage.getItem(VERSION_KEY);
-  const isReloading = localStorage.getItem(RELOAD_FLAG);
+function hasUnsavedChanges(): boolean {
+  if (document.querySelector('[data-unsaved-changes="true"], [data-dirty="true"]')) return true;
 
-  // If we just reloaded after cleanup, remove flag and continue
-  if (isReloading) {
-    localStorage.removeItem(RELOAD_FLAG);
-    localStorage.setItem(VERSION_KEY, APP_VERSION);
-    console.log('[VersionManager] Versão atualizada para:', APP_VERSION);
-    return false;
+  for (const [element, originalValue] of editedControls) {
+    if (!element.isConnected) {
+      editedControls.delete(element);
+      continue;
+    }
+    if (controlValue(element) !== originalValue) return true;
+    editedControls.delete(element);
   }
+  return false;
+}
 
-  // If version matches, nothing to do
-  if (savedVersion === APP_VERSION) {
-    return false;
+function applyPendingUpdateWhenSafe(): void {
+  if (!pendingUpdate || hasUnsavedChanges()) return;
+
+  const update = pendingUpdate;
+  pendingUpdate = null;
+  if (updateCheckTimer !== null) {
+    window.clearInterval(updateCheckTimer);
+    updateCheckTimer = null;
   }
-
-  // Version changed or first visit — clean everything
-  console.log('[VersionManager] Nova versão detectada:', APP_VERSION, '(anterior:', savedVersion, ')');
-
-  await clearAllCaches();
-
-  // Set reload flag and new version, then reload
-  localStorage.setItem(RELOAD_FLAG, 'true');
-  localStorage.setItem(VERSION_KEY, APP_VERSION);
-
-  window.location.reload();
-  return true; // Signal caller to stop rendering
+  update();
 }
 
 /**
- * Fetch the live index.html (bypassing cache) and extract a fingerprint
- * of the deployed build: the set of hashed entry asset URLs. When a new
- * build is deployed these filenames change, giving us a reliable signal.
+ * Request an update. It applies automatically when no edited form controls
+ * are detected; otherwise it waits until the user explicitly chooses to update.
  */
+export function requestSafeUpdate(update: UpdateCallback, onDeferred?: () => void): void {
+  pendingUpdate = update;
+
+  if (!hasUnsavedChanges()) {
+    applyPendingUpdateWhenSafe();
+    return;
+  }
+
+  onDeferred?.();
+  if (updateCheckTimer === null) {
+    updateCheckTimer = window.setInterval(applyPendingUpdateWhenSafe, 3000);
+  }
+}
+
 async function fetchDeployedFingerprint(): Promise<string | null> {
   try {
-    const res = await fetch(`/index.html?_v=${Date.now()}`, {
+    const response = await fetch(`/index.html?_version_check=${Date.now()}`, {
       cache: 'no-store',
       headers: { 'Cache-Control': 'no-cache' },
     });
-    if (!res.ok) return null;
-    const html = await res.text();
-    // Collect hashed asset references (js/css) which change every build
-    const matches = html.match(/(?:src|href)="([^"]*\/assets\/[^"]+\.(?:js|css))"/g);
-    if (!matches || matches.length === 0) return null;
-    return matches.sort().join('|');
+    if (!response.ok) return null;
+
+    const html = await response.text();
+    const assets = html.match(/(?:src|href)="([^"]*\/assets\/[^"]+\.(?:js|css))"/g);
+    return assets?.length ? assets.sort().join('|') : null;
   } catch {
     return null;
   }
 }
 
-let currentFingerprint: string | null = null;
-let versionPollInterval: number | null = null;
-let isUpdating = false;
-
 async function checkForNewDeployment(): Promise<void> {
-  if (isUpdating || document.visibilityState !== 'visible') return;
+  if (fingerprintCheckInFlight || document.visibilityState !== 'visible') return;
+  fingerprintCheckInFlight = true;
+  try {
+    const latest = await fetchDeployedFingerprint();
+    if (!latest) return;
 
-  const latest = await fetchDeployedFingerprint();
-  if (!latest) return;
+    if (currentFingerprint === null) {
+      currentFingerprint = latest;
+      return;
+    }
 
-  // First successful read establishes the baseline
-  if (currentFingerprint === null) {
-    currentFingerprint = latest;
-    return;
-  }
-
-  // A change means a new build is live -> update automatically
-  if (latest !== currentFingerprint) {
-    isUpdating = true;
-    console.log('[VersionManager] Nova versão detectada em runtime, atualizando...');
-    await clearAllCaches();
-    localStorage.setItem(RELOAD_FLAG, 'true');
-    localStorage.setItem(VERSION_KEY, APP_VERSION);
-    window.location.reload();
+    if (latest !== currentFingerprint) {
+      currentFingerprint = latest;
+      window.dispatchEvent(new CustomEvent('musetera:new-version-detected'));
+    }
+  } finally {
+    fingerprintCheckInFlight = false;
   }
 }
 
 /**
- * Start periodic checks for new deployments. Automatically clears caches and
- * reloads when a newer build is detected, without any user interaction.
+ * Kept for backwards compatibility with the app bootstrap.
+ * Never clear browser storage, authentication cookies, drafts, or caches.
  */
-export function startVersionPolling(intervalMs = 60 * 1000): void {
-  if (versionPollInterval !== null) return;
-
-  // Establish baseline immediately
-  checkForNewDeployment();
-
-  versionPollInterval = window.setInterval(checkForNewDeployment, intervalMs);
-
-  // Also check whenever the tab regains focus / becomes visible
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') checkForNewDeployment();
-  });
-  window.addEventListener('focus', () => checkForNewDeployment());
+export async function checkVersionAndCleanup(): Promise<boolean> {
+  try {
+    localStorage.setItem(VERSION_KEY, APP_VERSION);
+  } catch {
+    // Storage can be unavailable in private browsing; app startup must continue.
+  }
+  return false;
 }
 
-// Type declaration for the global constant injected by Vite
+/** Check for deployments at a measured interval, not every few seconds. */
+export function startVersionPolling(intervalMs = 5 * 60 * 1000): void {
+  if (versionPollInterval !== null) return;
+
+  trackEditedControls();
+  void checkForNewDeployment();
+  versionPollInterval = window.setInterval(() => void checkForNewDeployment(), intervalMs);
+}
+
 declare const __APP_VERSION__: string;
