@@ -49,7 +49,8 @@ export async function generateSectionPdf(
   element: ReactElement,
   options: SectionPdfOptions
 ): Promise<Blob> {
-  const { scale = 2 } = options;
+  // 150 DPI em A4 mantém texto legível e reduz o custo de rasterização no navegador.
+  const { scale = 1.5 } = options;
   const { root, ready, cleanup } = renderForPdf(element);
   await ready;
   try {
@@ -99,7 +100,8 @@ export async function generateSectionPdf(
 
       if (canvas.width === 0 || canvas.height === 0) continue;
 
-      const imgData = canvas.toDataURL('image/png');
+      // JPEG de alta qualidade reduz bastante o tamanho intermediário e o tempo de serialização.
+      const imgData = canvas.toDataURL('image/jpeg', 0.94);
 
       const maxHeight = A4_H_MM - MARGIN_MM * 2;
       let drawW = CONTENT_W_MM;
@@ -110,7 +112,7 @@ export async function generateSectionPdf(
         drawW = CONTENT_W_MM * ratio;
       }
 
-      pdf.addImage(imgData, 'PNG', MARGIN_MM, currentY, drawW, drawH);
+      pdf.addImage(imgData, 'JPEG', MARGIN_MM, currentY, drawW, drawH);
       currentY += drawH + GAP_MM;
       isFirstOnPage = false;
     }
