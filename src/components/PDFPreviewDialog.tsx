@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { saveAs } from "file-saver";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Download, X, Loader2 } from "lucide-react";
@@ -42,14 +43,7 @@ export const PDFPreviewDialog: React.FC<PDFPreviewDialogProps> = ({
   const handleDownload = () => {
     if (onDownload) return onDownload();
     if (!pdfBlob) return;
-    const a = document.createElement("a");
-    const downloadUrl = URL.createObjectURL(pdfBlob);
-    a.href = downloadUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    saveAs(pdfBlob, filename);
   };
 
   return (
