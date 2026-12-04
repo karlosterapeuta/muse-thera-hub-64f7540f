@@ -243,7 +243,7 @@ export async function generateEvaluationReportBlob(
         professionalPhotoBase64={photo || undefined} evaluationType={resolveEvaluationMeta(evaluation).key}
         suppressDocumentHeader />
     </div>,
-    { filename, scale: 2 },
+    { filename, scale: 1.5 },
   );
 }
 
