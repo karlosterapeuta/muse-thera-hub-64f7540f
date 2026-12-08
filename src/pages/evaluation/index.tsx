@@ -1561,7 +1561,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                                             }))
                                           }
                                           aria-pressed={isSelected}
-                                           aria-label={`${presentationParameterLabel(parameter)}: ${lvl.value === "nao_observado" ? "Não Obs." : lvl.label}, nível ${lvl.score}`}
+                                           aria-label={`${presentationParameterLabel(parameter)}: ${lvl.value === "nao_observado" ? "Não Obs." : lvl.value === "emergente" ? "Emerg." : lvl.label}, nível ${lvl.score}`}
                                            className={`group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center shadow-sm transition-all duration-150 touch-manipulation hover:-translate-y-0.5 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 ${
                                             isSelected ? `${lvl.selected} shadow-md` : lvl.idle
                                           }`}
