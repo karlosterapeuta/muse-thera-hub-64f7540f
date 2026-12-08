@@ -197,8 +197,7 @@ function EvaluationForm({ requested }: { requested: string }) {
   const [activeDomainFilter, setActiveDomainFilter] = useState("Domínio Musical");
   const [activeSubdomainFilter, setActiveSubdomainFilter] = useState("all");
   const [selectedForComparison, setSelectedForComparison] = useState<string[]>([]);
-  const [editingEvaluationId, setEditingEvaluationId] = useState<string | null>(draft?.editingEvaluationId || null);  const [draftLoaded] = useState(!!draft);  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
-  const [pdfPreviewBlob, setPdfPreviewBlob] = useState<Blob | null>(null);
+  const [editingEvaluationId, setEditingEvaluationId] = useState<string | null>(draft?.editingEvaluationId || null);  const [draftLoaded] = useState(!!draft);  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);  const [pdfPreviewBlob, setPdfPreviewBlob] = useState<Blob | null>(null);
   const [pdfPreviewFilename, setPdfPreviewFilename] = useState<string>("documento.pdf");
   const [pdfPreviewBuilding, setPdfPreviewBuilding] = useState(false);
 
@@ -397,8 +396,7 @@ function EvaluationForm({ requested }: { requested: string }) {
 
   const calculateDomainScore = (domain: any) => summarizeDomain(selections, domain);
   const calculateOverallScore = () => summarizeEvaluation(selections, evaluationDomains);
-  const getDomainAverages = () => {
-    const averages = evaluationDomains
+  const getDomainAverages = () => {    const averages = evaluationDomains
       .filter(domain => isDomainEvaluated(domain))
       .map(domain => {
         const score = calculateDomainScore(domain);
@@ -597,8 +595,7 @@ function EvaluationForm({ requested }: { requested: string }) {
         <div id="saved-evaluation-pdf-content" style={{ display: 'block' }}>
           <EnhancedMuseteraReportPDF            patientName={patientName}            professionalData={professionalData}
             categoryData={[]}
-            pieData={[
-              { name: "Desenvolvido", value: fullOverallScore.percentage },
+            pieData={[              { name: "Desenvolvido", value: fullOverallScore.percentage },
               { name: "A desenvolver", value: 100 - fullOverallScore.percentage }
             ]}
             radarData={evaluation.content?.domainScores?.map((d: any) => ({
@@ -797,7 +794,6 @@ function EvaluationForm({ requested }: { requested: string }) {
           digitalStampBase64={digitalStampBase64}          evaluationType={evaluation.type || savedContent.evaluationType}        />,
         { filename, scale: 1.05 }
       );
-
       // Download imediato — sem preview
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -998,7 +994,6 @@ function EvaluationForm({ requested }: { requested: string }) {
       default: return "border-red-500";
     }
   };
-
   const getScoreBgColor = (score: number, isSelected: boolean) => {
     if (!isSelected) return "bg-background";
     
@@ -1042,7 +1037,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                     selectedPatient={selectedPatient}
                     onSelect={(patientId) => {
                       if (patientId !== selectedPatient) {
-                        if (hasDraftInput && !window.confirm("Você tem alterações nesta avaliação. Deseja trocar de paciente? O rascunho atual será mantido nesta aba apenas se permanecer neste paciente; salve a avaliação antes de sair para garantir o registro no histórico.")) return;
+                        if (hasDraftInput && !window.confirm("Você tem alterações nesta avaliação. Trocar de paciente descartará este rascunho não salvo. Deseja continuar?")) return;
                         if (requested) {
                           navigate(`/evaluation?patient_id=${encodeURIComponent(patientId)}`);
                           return;
@@ -1197,8 +1192,7 @@ function EvaluationForm({ requested }: { requested: string }) {
 
               {editingEvaluationId && (
                 <Button
-                  variant="outline"
-                  onClick={handleCancelEdit}
+                  variant="outline"                  onClick={handleCancelEdit}
                   className="w-full sm:w-auto justify-center flex items-center gap-2 text-gray-600 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-800"
                 >
                   <X className="h-4 w-4" />
@@ -1397,8 +1391,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                           <div className="bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100 px-3 py-1 rounded-full text-sm font-semibold border border-emerald-300 dark:border-emerald-800">
                             Avaliado
                           </div>
-                        ) : (
-                          <div className="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 px-3 py-1 rounded-full text-sm font-medium border border-slate-300 dark:border-slate-700">
+                        ) : (                          <div className="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 px-3 py-1 rounded-full text-sm font-medium border border-slate-300 dark:border-slate-700">
                             Não Avaliado
                           </div>
                         )}
@@ -1597,8 +1590,7 @@ function EvaluationForm({ requested }: { requested: string }) {
             <TabsContent value="results" className="space-y-8 mt-8">
               {/* Informações sobre Avaliação Parcial */}
               {isPartialEvaluation && (
-                <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg p-4 mb-6">
-                  <h3 className="text-lg font-semibold text-amber-800 dark:text-amber-200 mb-2">⚡ Avaliação Parcial Detectada</h3>
+                <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg p-4 mb-6">                  <h3 className="text-lg font-semibold text-amber-800 dark:text-amber-200 mb-2">⚡ Avaliação Parcial Detectada</h3>
                   <p className="text-amber-700 dark:text-amber-300 text-sm mb-2">
                     Esta avaliação está incompleta: a média representa somente os indicadores pontuados e não deve ser interpretada como desempenho global conclusivo.
                   </p>
@@ -1797,8 +1789,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                     <div>
                       <h3 className="text-lg font-bold text-foreground">Análise por Subdomínios</h3>
                       <p className="text-xs text-muted-foreground">Desempenho detalhado em cada área</p>
-                    </div>
-                  </div>
+                    </div>                  </div>
                   <div className="h-[450px] sm:h-[500px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
