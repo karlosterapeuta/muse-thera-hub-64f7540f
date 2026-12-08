@@ -1511,12 +1511,12 @@ function EvaluationForm({ requested }: { requested: string }) {
                               const selectionKey = `${domain.title}-${subdomain.title}-${parameter}`;
                               const currentSelection = selections[selectionKey];
                               const levels = [
-                                { value: "nao_observado", label: "Não Obs.", score: 0, bg: "bg-gray-100 dark:bg-gray-800", bgSelected: "bg-slate-700 text-white", border: "border-gray-300 dark:border-gray-600" },
-                                { value: "emergente", label: "Emerg.", score: 1, bg: "bg-red-50 dark:bg-red-950", bgSelected: "bg-red-800 text-white", border: "border-red-200 dark:border-red-800" },
-                                { value: "inconsistente", label: "Incons.", score: 2, bg: "bg-orange-50 dark:bg-orange-950", bgSelected: "bg-orange-800 text-white", border: "border-orange-200 dark:border-orange-800" },
-                                { value: "moderado", label: "Moder.", score: 3, bg: "bg-yellow-50 dark:bg-yellow-950", bgSelected: "bg-amber-800 text-white", border: "border-yellow-200 dark:border-yellow-800" },
-                                { value: "consistente", label: "Consist.", score: 4, bg: "bg-lime-50 dark:bg-lime-950", bgSelected: "bg-lime-800 text-white", border: "border-lime-200 dark:border-lime-800" },
-                                { value: "excepcional", label: "Excep.", score: 5, bg: "bg-green-50 dark:bg-green-950", bgSelected: "bg-green-800 text-white", border: "border-green-200 dark:border-green-800" },
+                                { value: "nao_observado", label: "Não observado", score: 0, idle: "border-slate-300 bg-slate-50 text-slate-800 hover:border-slate-400 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-100 dark:hover:bg-slate-800", selected: "border-slate-700 bg-slate-700 text-white ring-2 ring-slate-300 dark:border-slate-400 dark:bg-slate-700 dark:ring-slate-700" },
+                                { value: "emergente", label: "Emergente", score: 1, idle: "border-sky-200 bg-sky-50 text-sky-900 hover:border-sky-300 hover:bg-sky-100 dark:border-sky-900 dark:bg-sky-950/50 dark:text-sky-100 dark:hover:bg-sky-900/60", selected: "border-sky-700 bg-sky-700 text-white ring-2 ring-sky-200 dark:border-sky-400 dark:bg-sky-800 dark:ring-sky-900" },
+                                { value: "inconsistente", label: "Inconsistente", score: 2, idle: "border-amber-200 bg-amber-50 text-amber-950 hover:border-amber-300 hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-100 dark:hover:bg-amber-900/60", selected: "border-amber-700 bg-amber-700 text-white ring-2 ring-amber-200 dark:border-amber-400 dark:bg-amber-800 dark:ring-amber-900" },
+                                { value: "moderado", label: "Moderado", score: 3, idle: "border-teal-200 bg-teal-50 text-teal-950 hover:border-teal-300 hover:bg-teal-100 dark:border-teal-900 dark:bg-teal-950/50 dark:text-teal-100 dark:hover:bg-teal-900/60", selected: "border-teal-700 bg-teal-700 text-white ring-2 ring-teal-200 dark:border-teal-400 dark:bg-teal-800 dark:ring-teal-900" },
+                                { value: "consistente", label: "Consistente", score: 4, idle: "border-emerald-200 bg-emerald-50 text-emerald-950 hover:border-emerald-300 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-100 dark:hover:bg-emerald-900/60", selected: "border-emerald-700 bg-emerald-700 text-white ring-2 ring-emerald-200 dark:border-emerald-400 dark:bg-emerald-800 dark:ring-emerald-900" },
+                                { value: "excepcional", label: "Excepcional", score: 5, idle: "border-green-200 bg-green-50 text-green-950 hover:border-green-300 hover:bg-green-100 dark:border-green-900 dark:bg-green-950/50 dark:text-green-100 dark:hover:bg-green-900/60", selected: "border-green-700 bg-green-700 text-white ring-2 ring-green-200 dark:border-green-400 dark:bg-green-800 dark:ring-green-900" },
                               ];
                               return (
                                 <div key={paramIndex} className={`min-w-0 rounded-2xl border p-3 shadow-sm transition-colors sm:p-4 ${currentSelection ? "border-teal-400 bg-teal-50/40 dark:border-teal-700 dark:bg-teal-950/20" : "border-border bg-card"}`}>
@@ -1547,7 +1547,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                                     </div>
                                   )}
                                   <p className="mb-2 text-sm font-semibold text-foreground">Nível observado</p>
-                                  <div className="grid grid-cols-2 min-[380px]:grid-cols-3 sm:grid-cols-6 gap-2" role="group" aria-label={`Pontuação do indicador: ${presentationParameterLabel(parameter)}`}>
+                                  <div className="grid grid-cols-2 min-[420px]:grid-cols-3 xl:grid-cols-6 gap-2.5" role="group" aria-label={`Pontuação do indicador: ${presentationParameterLabel(parameter)}`}>
                                     {levels.map((lvl) => {
                                       const isSelected = currentSelection === lvl.value;
                                       return (
@@ -1562,14 +1562,13 @@ function EvaluationForm({ requested }: { requested: string }) {
                                           }
                                           aria-pressed={isSelected}
                                            aria-label={`${presentationParameterLabel(parameter)}: ${lvl.label}, nível ${lvl.score}`}
-                                           className={`min-h-12 rounded-lg text-sm font-semibold border transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 ${
-                                            isSelected
-                                              ? `${lvl.bgSelected} border-transparent shadow-md scale-[1.02]`
-                                              : `${lvl.bg} ${lvl.border} hover:opacity-80`
+                                           className={`group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center shadow-sm transition-all duration-150 touch-manipulation hover:-translate-y-0.5 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 ${
+                                            isSelected ? `${lvl.selected} shadow-md` : lvl.idle
                                           }`}
                                         >
-                                          <span className="block leading-tight">{lvl.label}</span>
-                                          <span className={`block text-xs sm:text-sm ${isSelected ? 'text-white' : 'text-muted-foreground'}`}>({lvl.score})</span>
+                                          <span className="text-xl font-extrabold leading-none tabular-nums">{lvl.score}</span>
+                                          <span className="text-xs font-semibold leading-tight sm:text-sm">{lvl.label}</span>
+                                          <span className="text-[10px] font-medium uppercase tracking-wide opacity-75">{isSelected ? "Selecionado" : "Selecionar"}</span>
                                         </button>
                                       );
                                     })}
