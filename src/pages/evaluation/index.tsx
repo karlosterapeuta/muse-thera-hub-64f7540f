@@ -18,7 +18,7 @@ import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { FileDown, Info, HelpCircle, FileBarChart, FileText, CalendarIcon, Loader2, Save, User, AlertTriangle, X, Stethoscope, ChevronDown, ClipboardList, BarChart2, TrendingUp } from "lucide-react";
+import { FileDown, Info, HelpCircle, FileBarChart, FileText, CalendarIcon, Loader2, Save, User, AlertTriangle, X, Stethoscope, ChevronDown, ClipboardList, BarChart2, TrendingUp, Search } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import html2pdf from "html2pdf.js";
 import { savePDFToStorage } from "@/utils/pdfStorageUtils";
@@ -54,6 +54,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { useProfessionalData } from "@/hooks/useProfessionalData";
 import { useEvaluationPDF } from "@/hooks/useEvaluationPDF";
 import { imageUrlToBase64 } from '@/utils/imageToBase64';
@@ -191,6 +192,8 @@ function EvaluationForm({ requested }: { requested: string }) {
     setSearchParams(nextParams, { replace: true });
   };
   const [onlyPending, setOnlyPending] = useState(false);
+  const [parameterSearch, setParameterSearch] = useState("");
+  const normalizedParameterSearch = parameterSearch.trim().toLocaleLowerCase("pt-BR");
   const [activeDomainFilter, setActiveDomainFilter] = useState("Domínio Musical");
   const [activeSubdomainFilter, setActiveSubdomainFilter] = useState("all");
   const [selectedForComparison, setSelectedForComparison] = useState<string[]>([]);
@@ -361,9 +364,14 @@ function EvaluationForm({ requested }: { requested: string }) {
     const value = selections[parameterKey(domain, subdomain, parameter)];
     return !isScored(value) && value !== "nao_aplicavel";
   };
-  const visibleSubdomain = (domain: typeof evaluationDomains[number], subdomain: typeof domain.subdomains[number]) =>
-    (activeSubdomainFilter === "all" || domain.title !== activeDomainFilter || subdomain.title === activeSubdomainFilter) &&
-    (!onlyPending || subdomain.parameters.some(parameter => isPendingParameter(domain.title, subdomain.title, parameter)));
+  const visibleSubdomain = (domain: typeof evaluationDomains[number], subdomain: typeof domain.subdomains[number]) => {
+    const matchesSearch = !normalizedParameterSearch ||
+      subdomain.title.toLocaleLowerCase("pt-BR").includes(normalizedParameterSearch) ||
+      subdomain.parameters.some(parameter => parameter.toLocaleLowerCase("pt-BR").includes(normalizedParameterSearch));
+    return (activeSubdomainFilter === "all" || domain.title !== activeDomainFilter || subdomain.title === activeSubdomainFilter) &&
+      (!onlyPending || subdomain.parameters.some(parameter => isPendingParameter(domain.title, subdomain.title, parameter))) &&
+      matchesSearch;
+  };
   const visibleDomains = evaluationDomains
     .filter(domain => activeDomainFilter === "all" || domain.title === activeDomainFilter)
     .filter(domain => domain.subdomains.some(subdomain => visibleSubdomain(domain, subdomain)));
@@ -1336,17 +1344,24 @@ function EvaluationForm({ requested }: { requested: string }) {
                     </select>
                   </div>
                 </div>
-                <Button type="button" variant={onlyPending ? "default" : "outline"} className="mt-3 min-h-12 w-full sm:w-auto"
-                  aria-pressed={onlyPending} onClick={() => setOnlyPending(value => !value)}>
-                  Somente indicadores pendentes
-                </Button>
-                <p aria-live="polite" className="mt-3 text-sm font-medium text-teal-900 dark:text-teal-100">Progresso geral: {overallScore.evaluatedParameters} de {overallScore.totalParameters} indicadores aplicáveis pontuados · {overallScore.completionPercentage}% preenchido</p>
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Input value={parameterSearch} onChange={(event) => setParameterSearch(event.target.value)} placeholder="Buscar indicador ou subdomínio..." aria-label="Buscar indicador ou subdomínio" className="min-h-12 pl-9" />
+                  </div>
+                  <Button type="button" variant={onlyPending ? "default" : "outline"} className="min-h-12 w-full sm:w-auto" aria-pressed={onlyPending} onClick={() => setOnlyPending(value => !value)}>
+                    {onlyPending ? "Exibindo pendentes" : "Somente indicadores pendentes"}
+                  </Button>
+                </div>
+                <p aria-live="polite" className="mt-3 text-sm font-medium text-teal-900 dark:text-teal-100">Progresso geral: {overallScore.evaluatedParameters} de {overallScore.totalParameters} indicadores aplicáveis pontuados · {overallScore.completionPercentage}% preenchido{normalizedParameterSearch ? " · Busca: “" + parameterSearch.trim() + "”" : ""}</p>
               </nav>
 
-              {onlyPending && visibleDomains.length === 0 && (
-                <p role="status" className="rounded-xl border border-border bg-card p-4 text-foreground">
-                  Nenhum indicador pendente nos filtros selecionados. Desative o filtro para revisar as respostas.
-                </p>
+              {(onlyPending || normalizedParameterSearch) && visibleDomains.length === 0 && (
+                <div role="status" className="rounded-xl border border-border bg-card p-4 text-foreground">
+                  <p className="font-medium">Nenhum indicador encontrado com os filtros atuais.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Tente outro termo ou limpe a busca e os filtros para visualizar todos os indicadores.</p>
+                  <Button type="button" variant="outline" className="mt-3 min-h-11" onClick={() => { setParameterSearch(""); setOnlyPending(false); setActiveSubdomainFilter("all"); }}>Limpar filtros</Button>
+                </div>
               )}
               {visibleDomains.map((domain) => (
                 <div key={domain.title} className="group">
@@ -1455,6 +1470,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                           <div className="space-y-3">
                             {subdomain.parameters.map((parameter, paramIndex) => {
                               if (onlyPending && !isPendingParameter(domain.title, subdomain.title, parameter)) return null;
+                              if (normalizedParameterSearch && !subdomain.title.toLocaleLowerCase("pt-BR").includes(normalizedParameterSearch) && !parameter.toLocaleLowerCase("pt-BR").includes(normalizedParameterSearch)) return null;
                               const selectionKey = `${domain.title}-${subdomain.title}-${parameter}`;
                               const currentSelection = selections[selectionKey];
                               const levels = [
