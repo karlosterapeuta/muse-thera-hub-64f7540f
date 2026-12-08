@@ -1507,6 +1507,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                           <div className="space-y-3">
                             {subdomain.parameters.map((parameter, paramIndex) => {
                               if (onlyPending && !isPendingParameter(domain.title, subdomain.title, parameter)) return null;
+                              if (normalizedParameterSearch && !subdomain.title.toLocaleLowerCase("pt-BR").includes(normalizedParameterSearch) && !parameter.toLocaleLowerCase("pt-BR").includes(normalizedParameterSearch)) return null;
                               const selectionKey = `${domain.title}-${subdomain.title}-${parameter}`;
                               const currentSelection = selections[selectionKey];
                               const levels = [
