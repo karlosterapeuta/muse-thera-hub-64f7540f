@@ -197,8 +197,7 @@ function EvaluationForm({ requested }: { requested: string }) {
   const [activeDomainFilter, setActiveDomainFilter] = useState("Domínio Musical");
   const [activeSubdomainFilter, setActiveSubdomainFilter] = useState("all");
   const [selectedForComparison, setSelectedForComparison] = useState<string[]>([]);
-  const [editingEvaluationId, setEditingEvaluationId] = useState<string | null>(draft?.editingEvaluationId || null);
-  const [draftLoaded] = useState(!!draft);
+  const [editingEvaluationId, setEditingEvaluationId] = useState<string | null>(draft?.editingEvaluationId || null);  const [draftLoaded] = useState(!!draft);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const [pdfPreviewBlob, setPdfPreviewBlob] = useState<Blob | null>(null);
   const [pdfPreviewFilename, setPdfPreviewFilename] = useState<string>("documento.pdf");
@@ -398,7 +397,6 @@ function EvaluationForm({ requested }: { requested: string }) {
     summarizeSubdomain(selections, domain, subdomain, parameters);
 
   const calculateDomainScore = (domain: any) => summarizeDomain(selections, domain);
-
   const calculateOverallScore = () => summarizeEvaluation(selections, evaluationDomains);
 
   const getDomainAverages = () => {
@@ -436,6 +434,9 @@ function EvaluationForm({ requested }: { requested: string }) {
   const isPartialEvaluation = overallScore.pendingParameters > 0 || overallScore.evaluatedDomains < evaluationDomains.length;
   const hasScoredParameters = overallScore.evaluatedParameters > 0;
   const missingDomains = evaluationDomains.filter(domain => !isDomainEvaluated(domain)).map(domain => domain.title);
+  const getDomainProgress = (domain: typeof evaluationDomains[number]) =>
+    summarizeDomain(selections, domain);
+
 
   const pieData = [
     { name: "Desenvolvido", value: overallScore.percentage },
@@ -597,8 +598,7 @@ function EvaluationForm({ requested }: { requested: string }) {
       const pdfContent = (
         <div id="saved-evaluation-pdf-content" style={{ display: 'block' }}>
           <EnhancedMuseteraReportPDF
-            patientName={patientName}
-            professionalData={professionalData}
+            patientName={patientName}            professionalData={professionalData}
             categoryData={[]}
             pieData={[
               { name: "Desenvolvido", value: fullOverallScore.percentage },
@@ -797,8 +797,7 @@ function EvaluationForm({ requested }: { requested: string }) {
           radarData={radarData}
           overallScore={savedOverallScore}
           professionalPhotoBase64={professionalPhotoBase64}
-          digitalStampBase64={digitalStampBase64}
-          evaluationType={evaluation.type || savedContent.evaluationType}
+          digitalStampBase64={digitalStampBase64}          evaluationType={evaluation.type || savedContent.evaluationType}
         />,
         { filename, scale: 1.05 }
       );
@@ -997,8 +996,7 @@ function EvaluationForm({ requested }: { requested: string }) {
   const getScoreColor = (score: number) => {
     switch(score) {
       case 0: return "border-red-500";      // Não Observado
-      case 20: return "border-orange-400";  // Emergente
-      case 40: return "border-yellow-400";  // Inconsistente
+      case 20: return "border-orange-400";  // Emergente      case 40: return "border-yellow-400";  // Inconsistente
       case 60: return "border-blue-500";    // Moderado
       case 80: return "border-green-500";   // Consistente
       case 100: return "border-green-500";  // Excepcional
@@ -1197,8 +1195,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                       }
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent className="bg-gray-900 text-white border-0">
-                    <p>{editingEvaluationId ? "Atualiza a avaliação em edição" : "Salva a avaliação atual para o paciente selecionado"}</p>
+                  <TooltipContent className="bg-gray-900 text-white border-0">                    <p>{editingEvaluationId ? "Atualiza a avaliação em edição" : "Salva a avaliação atual para o paciente selecionado"}</p>
                   </TooltipContent>
                 </TooltipComponent>
               </TooltipProvider>
@@ -1344,6 +1341,24 @@ function EvaluationForm({ requested }: { requested: string }) {
                     </select>
                   </div>
                 </div>
+                <div className="mt-4 space-y-2">
+                  <p className="text-sm font-semibold text-foreground">Acesso rápido aos domínios</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant={activeDomainFilter === "all" ? "default" : "outline"} className="min-h-10" onClick={() => { setActiveDomainFilter("all"); setActiveSubdomainFilter("all"); }}>
+                      Todos
+                    </Button>
+                    {evaluationDomains.map(domain => {
+                      const progress = getDomainProgress(domain);
+                      return (
+                        <Button key={domain.title} type="button" size="sm" variant={activeDomainFilter === domain.title ? "default" : "outline"} className="min-h-10 gap-2" aria-pressed={activeDomainFilter === domain.title} onClick={() => { setActiveDomainFilter(domain.title); setActiveSubdomainFilter("all"); }}>
+                          <span aria-hidden="true">{domain.icon}</span>
+                          <span>{domain.title.replace("Domínio ", "")}</span>
+                          <span className="rounded-full bg-background/70 px-1.5 py-0.5 text-xs tabular-nums">{progress.evaluatedParameters}/{progress.totalParameters}</span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                   <div className="relative">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -1371,6 +1386,16 @@ function EvaluationForm({ requested }: { requested: string }) {
                         {domain.icon}
                       </div>
                       <h2 className="text-xl sm:text-2xl font-bold text-foreground">{domain.title}</h2>
+                      <div className="min-w-[180px] flex-1 max-w-xs" aria-label={`Progresso de ${domain.title}`}>
+                        <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-foreground">Cobertura do domínio</span>
+                          <span className="font-bold tabular-nums text-teal-800 dark:text-teal-200">{getDomainProgress(domain).completionPercentage}%</span>
+                        </div>
+                        <div role="progressbar" aria-label={`Indicadores preenchidos em ${domain.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={getDomainProgress(domain).completionPercentage} className="h-2 overflow-hidden rounded-full bg-teal-100 dark:bg-teal-950">
+                          <div className="h-full rounded-full bg-teal-700 transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${getDomainProgress(domain).completionPercentage}%` }} />
+                        </div>
+                        <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">{getDomainProgress(domain).evaluatedParameters}/{getDomainProgress(domain).totalParameters} indicadores</p>
+                      </div>
                       
                       {/* Badge indicador de status do domínio */}
                       <div className="ml-auto flex items-center gap-2">
@@ -1397,8 +1422,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                           </TooltipComponent>
                         </TooltipProvider>
                       </div>
-                    </div>
-                    
+                    </div>                    
                     <p className="mb-5 rounded-lg border border-teal-200 bg-teal-50/70 px-4 py-3 text-sm leading-relaxed text-teal-950 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-100">
                       <strong>Aplicação no TEA:</strong> {AUTISM_DOMAIN_NOTES[domain.title]}
                     </p>
@@ -1597,8 +1621,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                   </div>
                     <div className="bg-amber-100 dark:bg-amber-900/40 p-2 rounded">
                       <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">Avaliados</p>
-                      <p className="text-lg font-bold text-amber-700 dark:text-amber-300">{getEvaluatedDomainsCount()}</p>
-                    </div>
+                      <p className="text-lg font-bold text-amber-700 dark:text-amber-300">{getEvaluatedDomainsCount()}</p>                    </div>
                     <div className="bg-gray-100 dark:bg-gray-800 p-2 rounded">
                       <p className="text-sm font-semibold text-muted-foreground">Não Avaliados</p>
                       <p className="text-lg font-bold text-muted-foreground">{evaluationDomains.length - getEvaluatedDomainsCount()}</p>
@@ -1797,8 +1820,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                           </linearGradient>
                           <linearGradient id="barPsicossocial" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="#34d399" />
-                            <stop offset="100%" stopColor="#059669" />
-                          </linearGradient>
+                            <stop offset="100%" stopColor="#059669" />                          </linearGradient>
                           <linearGradient id="barCognitivo" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="#fbbf24" />
                             <stop offset="100%" stopColor="#d97706" />
