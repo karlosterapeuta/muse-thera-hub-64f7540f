@@ -197,8 +197,7 @@ function EvaluationForm({ requested }: { requested: string }) {
   const [activeDomainFilter, setActiveDomainFilter] = useState("Domínio Musical");
   const [activeSubdomainFilter, setActiveSubdomainFilter] = useState("all");
   const [selectedForComparison, setSelectedForComparison] = useState<string[]>([]);
-  const [editingEvaluationId, setEditingEvaluationId] = useState<string | null>(draft?.editingEvaluationId || null);  const [draftLoaded] = useState(!!draft);
-  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
+  const [editingEvaluationId, setEditingEvaluationId] = useState<string | null>(draft?.editingEvaluationId || null);  const [draftLoaded] = useState(!!draft);  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const [pdfPreviewBlob, setPdfPreviewBlob] = useState<Blob | null>(null);
   const [pdfPreviewFilename, setPdfPreviewFilename] = useState<string>("documento.pdf");
   const [pdfPreviewBuilding, setPdfPreviewBuilding] = useState(false);
@@ -398,7 +397,6 @@ function EvaluationForm({ requested }: { requested: string }) {
 
   const calculateDomainScore = (domain: any) => summarizeDomain(selections, domain);
   const calculateOverallScore = () => summarizeEvaluation(selections, evaluationDomains);
-
   const getDomainAverages = () => {
     const averages = evaluationDomains
       .filter(domain => isDomainEvaluated(domain))
@@ -597,8 +595,7 @@ function EvaluationForm({ requested }: { requested: string }) {
 
       const pdfContent = (
         <div id="saved-evaluation-pdf-content" style={{ display: 'block' }}>
-          <EnhancedMuseteraReportPDF
-            patientName={patientName}            professionalData={professionalData}
+          <EnhancedMuseteraReportPDF            patientName={patientName}            professionalData={professionalData}
             categoryData={[]}
             pieData={[
               { name: "Desenvolvido", value: fullOverallScore.percentage },
@@ -797,8 +794,7 @@ function EvaluationForm({ requested }: { requested: string }) {
           radarData={radarData}
           overallScore={savedOverallScore}
           professionalPhotoBase64={professionalPhotoBase64}
-          digitalStampBase64={digitalStampBase64}          evaluationType={evaluation.type || savedContent.evaluationType}
-        />,
+          digitalStampBase64={digitalStampBase64}          evaluationType={evaluation.type || savedContent.evaluationType}        />,
         { filename, scale: 1.05 }
       );
 
@@ -997,8 +993,7 @@ function EvaluationForm({ requested }: { requested: string }) {
     switch(score) {
       case 0: return "border-red-500";      // Não Observado
       case 20: return "border-orange-400";  // Emergente      case 40: return "border-yellow-400";  // Inconsistente
-      case 60: return "border-blue-500";    // Moderado
-      case 80: return "border-green-500";   // Consistente
+      case 60: return "border-blue-500";    // Moderado      case 80: return "border-green-500";   // Consistente
       case 100: return "border-green-500";  // Excepcional
       default: return "border-red-500";
     }
@@ -1047,6 +1042,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                     selectedPatient={selectedPatient}
                     onSelect={(patientId) => {
                       if (patientId !== selectedPatient) {
+                        if (hasDraftInput && !window.confirm("Você tem alterações nesta avaliação. Deseja trocar de paciente? O rascunho atual será mantido nesta aba apenas se permanecer neste paciente; salve a avaliação antes de sair para garantir o registro no histórico.")) return;
                         if (requested) {
                           navigate(`/evaluation?patient_id=${encodeURIComponent(patientId)}`);
                           return;
@@ -1197,8 +1193,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                   </TooltipTrigger>
                   <TooltipContent className="bg-gray-900 text-white border-0">                    <p>{editingEvaluationId ? "Atualiza a avaliação em edição" : "Salva a avaliação atual para o paciente selecionado"}</p>
                   </TooltipContent>
-                </TooltipComponent>
-              </TooltipProvider>
+                </TooltipComponent>              </TooltipProvider>
 
               {editingEvaluationId && (
                 <Button
@@ -1365,7 +1360,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                     <Input value={parameterSearch} onChange={(event) => setParameterSearch(event.target.value)} placeholder="Buscar indicador ou subdomínio..." aria-label="Buscar indicador ou subdomínio" className="min-h-12 pl-9" />
                   </div>
                   <Button type="button" variant={onlyPending ? "default" : "outline"} className="min-h-12 w-full sm:w-auto" aria-pressed={onlyPending} onClick={() => setOnlyPending(value => !value)}>
-                    {onlyPending ? "Exibindo pendentes" : "Somente indicadores pendentes"}
+                    "Somente indicadores pendentes"
                   </Button>
                 </div>
                 <p aria-live="polite" className="mt-3 text-sm font-medium text-teal-900 dark:text-teal-100">Progresso geral: {overallScore.evaluatedParameters} de {overallScore.totalParameters} indicadores aplicáveis pontuados · {overallScore.completionPercentage}% preenchido{normalizedParameterSearch ? " · Busca: “" + parameterSearch.trim() + "”" : ""}</p>
@@ -1397,8 +1392,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                         <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">{getDomainProgress(domain).evaluatedParameters}/{getDomainProgress(domain).totalParameters} indicadores</p>
                       </div>
                       
-                      {/* Badge indicador de status do domínio */}
-                      <div className="ml-auto flex items-center gap-2">
+                      {/* Badge indicador de status do domínio */}                      <div className="ml-auto flex items-center gap-2">
                         {isDomainEvaluated(domain) ? (
                           <div className="bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100 px-3 py-1 rounded-full text-sm font-semibold border border-emerald-300 dark:border-emerald-800">
                             Avaliado
@@ -1597,8 +1591,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                     })}
 
                   </Card>
-                </div>
-              ))}
+                </div>              ))}
             </TabsContent>
 
             <TabsContent value="results" className="space-y-8 mt-8">
@@ -1797,8 +1790,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                 </div>
                 
                 {/* Bar Chart */}
-                <Card className="border border-border/50 shadow-lg p-3 sm:p-6 rounded-2xl bg-card">
-                  <div className="flex items-center gap-3 mb-6">
+                <Card className="border border-border/50 shadow-lg p-3 sm:p-6 rounded-2xl bg-card">                  <div className="flex items-center gap-3 mb-6">
                     <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-md">
                       <span className="text-white text-lg">📈</span>
                     </div>
