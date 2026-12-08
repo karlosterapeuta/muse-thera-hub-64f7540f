@@ -62,11 +62,19 @@ export function PatientEvaluationCards({
   isLoading,
 }: PatientEvaluationCardsProps) {
   const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState<"recent" | "name" | "count">("recent");
   const filteredPatients = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("pt-BR");
-    if (!query) return patientsWithEvaluations;
-    return patientsWithEvaluations.filter(patient => patient.patientName.toLocaleLowerCase("pt-BR").includes(query));
-  }, [patientsWithEvaluations, search]);
+    const filtered = patientsWithEvaluations.filter(patient =>
+      !query || patient.patientName.toLocaleLowerCase("pt-BR").includes(query)
+    );
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "name") return a.patientName.localeCompare(b.patientName, "pt-BR");
+      if (sortBy === "count") return b.totalEvaluations - a.totalEvaluations ||
+        new Date(b.lastEvaluationDate).getTime() - new Date(a.lastEvaluationDate).getTime();
+      return new Date(b.lastEvaluationDate).getTime() - new Date(a.lastEvaluationDate).getTime();
+    });
+  }, [patientsWithEvaluations, search, sortBy]);
 
   if (isLoading) {
     return (
@@ -102,11 +110,22 @@ export function PatientEvaluationCards({
 
   return (
     <div className="space-y-4">
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar paciente pelo nome..." aria-label="Buscar paciente no histórico de avaliações" className="min-h-12 pl-9 pr-10" />
-        {search && <Button type="button" variant="ghost" size="icon" aria-label="Limpar busca" onClick={() => setSearch("")} className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2"><X className="h-4 w-4" /></Button>}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_240px]">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar paciente pelo nome..." aria-label="Buscar paciente no histórico de avaliações" className="min-h-12 pl-9 pr-10" />
+          {search && <Button type="button" variant="ghost" size="icon" aria-label="Limpar busca" onClick={() => setSearch("")} className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2"><X className="h-4 w-4" /></Button>}
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="evaluation-history-sort" className="text-xs font-semibold text-muted-foreground">Organizar histórico</label>
+          <select id="evaluation-history-sort" value={sortBy} onChange={event => setSortBy(event.target.value as "recent" | "name" | "count")} className="min-h-12 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <option value="recent">Mais recentes primeiro</option>
+            <option value="name">Nome do paciente (A–Z)</option>
+            <option value="count">Mais avaliações</option>
+          </select>
+        </div>
       </div>
+      <p className="text-xs text-muted-foreground" aria-live="polite">Exibindo {filteredPatients.length} de {patientsWithEvaluations.length} pacientes com avaliações salvas</p>
       {filteredPatients.length === 0 ? (
         <div role="status" className="rounded-xl border border-border bg-card p-6 text-center">
           <p className="font-semibold text-foreground">Nenhum paciente encontrado</p>
