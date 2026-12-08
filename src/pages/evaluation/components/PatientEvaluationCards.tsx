@@ -1,4 +1,6 @@
+import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -24,7 +26,9 @@ import {
   FileBarChart,
   Calendar,
   TrendingUp,
-  Trash2
+  Trash2,
+  Search,
+  X
 } from "lucide-react";
 
 export interface PatientWithEvaluations {
@@ -57,6 +61,13 @@ export function PatientEvaluationCards({
   onDeletePatient,
   isLoading,
 }: PatientEvaluationCardsProps) {
+  const [search, setSearch] = useState("");
+  const filteredPatients = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase("pt-BR");
+    if (!query) return patientsWithEvaluations;
+    return patientsWithEvaluations.filter(patient => patient.patientName.toLocaleLowerCase("pt-BR").includes(query));
+  }, [patientsWithEvaluations, search]);
+
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -90,8 +101,20 @@ export function PatientEvaluationCards({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      {patientsWithEvaluations.map((patient) => {
+    <div className="space-y-4">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar paciente pelo nome..." aria-label="Buscar paciente no histórico de avaliações" className="min-h-12 pl-9 pr-10" />
+        {search && <Button type="button" variant="ghost" size="icon" aria-label="Limpar busca" onClick={() => setSearch("")} className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2"><X className="h-4 w-4" /></Button>}
+      </div>
+      {filteredPatients.length === 0 ? (
+        <div role="status" className="rounded-xl border border-border bg-card p-6 text-center">
+          <p className="font-semibold text-foreground">Nenhum paciente encontrado</p>
+          <p className="mt-1 text-sm text-muted-foreground">Confira a grafia do nome ou limpe a busca.</p>
+        </div>
+      ) : (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {filteredPatients.map((patient) => {
         return (
           <Card
             key={patient.patientId}
@@ -221,6 +244,8 @@ export function PatientEvaluationCards({
           </Card>
         );
       })}
+      </div>
+      )}
     </div>
   );
 }
