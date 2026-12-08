@@ -197,8 +197,7 @@ function EvaluationForm({ requested }: { requested: string }) {
   const [activeDomainFilter, setActiveDomainFilter] = useState("Domínio Musical");
   const [activeSubdomainFilter, setActiveSubdomainFilter] = useState("all");
   const [selectedForComparison, setSelectedForComparison] = useState<string[]>([]);
-  const [editingEvaluationId, setEditingEvaluationId] = useState<string | null>(draft?.editingEvaluationId || null);  const [draftLoaded] = useState(!!draft);  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);  const [pdfPreviewBlob, setPdfPreviewBlob] = useState<Blob | null>(null);
-  const [pdfPreviewFilename, setPdfPreviewFilename] = useState<string>("documento.pdf");
+  const [editingEvaluationId, setEditingEvaluationId] = useState<string | null>(draft?.editingEvaluationId || null);  const [draftLoaded] = useState(!!draft);  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);  const [pdfPreviewBlob, setPdfPreviewBlob] = useState<Blob | null>(null);  const [pdfPreviewFilename, setPdfPreviewFilename] = useState<string>("documento.pdf");
   const [pdfPreviewBuilding, setPdfPreviewBuilding] = useState(false);
 
   const [draftStorageFailed, setDraftStorageFailed] = useState(false);
@@ -397,8 +396,7 @@ function EvaluationForm({ requested }: { requested: string }) {
   const calculateDomainScore = (domain: any) => summarizeDomain(selections, domain);
   const calculateOverallScore = () => summarizeEvaluation(selections, evaluationDomains);
   const getDomainAverages = () => {    const averages = evaluationDomains
-      .filter(domain => isDomainEvaluated(domain))
-      .map(domain => {
+      .filter(domain => isDomainEvaluated(domain))      .map(domain => {
         const score = calculateDomainScore(domain);
         return {
           name: domain.title.replace("Domínio ", ""),
@@ -597,8 +595,7 @@ function EvaluationForm({ requested }: { requested: string }) {
             categoryData={[]}
             pieData={[              { name: "Desenvolvido", value: fullOverallScore.percentage },
               { name: "A desenvolver", value: 100 - fullOverallScore.percentage }
-            ]}
-            radarData={evaluation.content?.domainScores?.map((d: any) => ({
+            ]}            radarData={evaluation.content?.domainScores?.map((d: any) => ({
               name: d.domain?.replace("Domínio ", "") || "Domínio",
               value: d.score || 0,
               fullMark: 100
@@ -797,8 +794,7 @@ function EvaluationForm({ requested }: { requested: string }) {
       // Download imediato — sem preview
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
+      a.href = url;      a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -997,8 +993,7 @@ function EvaluationForm({ requested }: { requested: string }) {
   const getScoreBgColor = (score: number, isSelected: boolean) => {
     if (!isSelected) return "bg-background";
     
-    switch(score) {
-      case 0: return "bg-red-500";      // Não Observado
+    switch(score) {      case 0: return "bg-red-500";      // Não Observado
       case 20: return "bg-orange-400";  // Emergente
       case 40: return "bg-yellow-400";  // Inconsistente
       case 60: return "bg-blue-500";    // Moderado
@@ -1197,8 +1192,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                 >
                   <X className="h-4 w-4" />
                   Cancelar Edição
-                </Button>
-              )}
+                </Button>              )}
             </div>
           </div>
 
@@ -1397,8 +1391,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                         )}
                         
                         <TooltipProvider>
-                          <TooltipComponent>
-                            <TooltipTrigger asChild>
+                          <TooltipComponent>                            <TooltipTrigger asChild>
                               <Button variant="ghost" size="icon" aria-label={`Informações sobre ${domain.title}`} className="h-11 w-11 hover:bg-background/50 rounded-full focus-visible:ring-2 focus-visible:ring-teal-600">
                                 <HelpCircle aria-hidden="true" className="h-5 w-5 text-muted-foreground" />
                               </Button>
@@ -1454,6 +1447,15 @@ function EvaluationForm({ requested }: { requested: string }) {
                                 Pendente
                               </div>
                             )}
+                          </div>
+                          <div className="mb-3 space-y-1" aria-label={`Progresso de ${subdomain.title}`}>
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="font-medium text-foreground">Progresso do subdomínio</span>
+                              <span className="font-semibold tabular-nums text-teal-800 dark:text-teal-200">{summarizeSubdomain(selections, domain.title, subdomain.title, subdomain.parameters).completionPercentage}%</span>
+                            </div>
+                            <div role="progressbar" aria-label={`Indicadores preenchidos em ${subdomain.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={summarizeSubdomain(selections, domain.title, subdomain.title, subdomain.parameters).completionPercentage} className="h-2 overflow-hidden rounded-full bg-teal-100 dark:bg-teal-950">
+                              <div className="h-full rounded-full bg-teal-700 transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${summarizeSubdomain(selections, domain.title, subdomain.title, subdomain.parameters).completionPercentage}%` }} />
+                            </div>
                           </div>
                           
                           <Collapsible className="w-full">
@@ -1597,8 +1599,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center mt-3">
                   <div className="bg-white dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-3 rounded">
                     <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">Cobertura aplicável</p>
-                    <p className="text-xl font-bold text-amber-900 dark:text-amber-100">{overallScore.completionPercentage}%</p>
-                    <p className="text-xs text-amber-800 dark:text-amber-200">{overallScore.evaluatedParameters}/{overallScore.totalParameters} indicadores</p>
+                    <p className="text-xl font-bold text-amber-900 dark:text-amber-100">{overallScore.completionPercentage}%</p>                    <p className="text-xs text-amber-800 dark:text-amber-200">{overallScore.evaluatedParameters}/{overallScore.totalParameters} indicadores</p>
                   </div>
                   <div className="bg-white dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-3 rounded">
                     <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">Pendentes / N/A</p>
@@ -1797,8 +1798,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                         margin={{ top: 20, right: 30, left: 20, bottom: 120 }}
                       >
                         <defs>
-                          <linearGradient id="barMusical" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#a78bfa" />
+                          <linearGradient id="barMusical" x1="0" y1="0" x2="0" y2="1">                            <stop offset="0%" stopColor="#a78bfa" />
                             <stop offset="100%" stopColor="#7c3aed" />
                           </linearGradient>
                           <linearGradient id="barPsicossocial" x1="0" y1="0" x2="0" y2="1">
