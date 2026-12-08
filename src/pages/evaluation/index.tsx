@@ -18,7 +18,7 @@ import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { FileDown, Info, HelpCircle, FileBarChart, FileText, CalendarIcon, Loader2, Save, User, AlertTriangle, X, Stethoscope, ChevronDown, ClipboardList, BarChart2, TrendingUp } from "lucide-react";
+import { FileDown, Info, HelpCircle, FileBarChart, FileText, CalendarIcon, Loader2, Save, User, AlertTriangle, X, Stethoscope, ChevronDown, ClipboardList, BarChart2, TrendingUp, Search } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import html2pdf from "html2pdf.js";
 import { savePDFToStorage } from "@/utils/pdfStorageUtils";
@@ -54,6 +54,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { useProfessionalData } from "@/hooks/useProfessionalData";
 import { useEvaluationPDF } from "@/hooks/useEvaluationPDF";
 import { imageUrlToBase64 } from '@/utils/imageToBase64';
@@ -191,6 +192,8 @@ function EvaluationForm({ requested }: { requested: string }) {
     setSearchParams(nextParams, { replace: true });
   };
   const [onlyPending, setOnlyPending] = useState(false);
+  const [parameterSearch, setParameterSearch] = useState("");
+  const normalizedParameterSearch = parameterSearch.trim().toLocaleLowerCase("pt-BR");
   const [activeDomainFilter, setActiveDomainFilter] = useState("Domínio Musical");
   const [activeSubdomainFilter, setActiveSubdomainFilter] = useState("all");
   const [selectedForComparison, setSelectedForComparison] = useState<string[]>([]);
@@ -361,9 +364,14 @@ function EvaluationForm({ requested }: { requested: string }) {
     const value = selections[parameterKey(domain, subdomain, parameter)];
     return !isScored(value) && value !== "nao_aplicavel";
   };
-  const visibleSubdomain = (domain: typeof evaluationDomains[number], subdomain: typeof domain.subdomains[number]) =>
-    (activeSubdomainFilter === "all" || domain.title !== activeDomainFilter || subdomain.title === activeSubdomainFilter) &&
-    (!onlyPending || subdomain.parameters.some(parameter => isPendingParameter(domain.title, subdomain.title, parameter)));
+  const visibleSubdomain = (domain: typeof evaluationDomains[number], subdomain: typeof domain.subdomains[number]) => {
+    const matchesSearch = !normalizedParameterSearch ||
+      subdomain.title.toLocaleLowerCase("pt-BR").includes(normalizedParameterSearch) ||
+      subdomain.parameters.some(parameter => parameter.toLocaleLowerCase("pt-BR").includes(normalizedParameterSearch));
+    return (activeSubdomainFilter === "all" || domain.title !== activeDomainFilter || subdomain.title === activeSubdomainFilter) &&
+      (!onlyPending || subdomain.parameters.some(parameter => isPendingParameter(domain.title, subdomain.title, parameter))) &&
+      matchesSearch;
+  };
   const visibleDomains = evaluationDomains
     .filter(domain => activeDomainFilter === "all" || domain.title === activeDomainFilter)
     .filter(domain => domain.subdomains.some(subdomain => visibleSubdomain(domain, subdomain)));
@@ -428,6 +436,7 @@ function EvaluationForm({ requested }: { requested: string }) {
   const isPartialEvaluation = overallScore.pendingParameters > 0 || overallScore.evaluatedDomains < evaluationDomains.length;
   const hasScoredParameters = overallScore.evaluatedParameters > 0;
   const missingDomains = evaluationDomains.filter(domain => !isDomainEvaluated(domain)).map(domain => domain.title);
+  const getDomainProgress = (domain: typeof evaluationDomains[number]) => summarizeDomain(selections, domain);
 
   const pieData = [
     { name: "Desenvolvido", value: overallScore.percentage },
@@ -1041,6 +1050,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                     selectedPatient={selectedPatient}
                     onSelect={(patientId) => {
                       if (patientId !== selectedPatient) {
+                        if (hasDraftInput && !window.confirm("Você tem alterações nesta avaliação. Trocar de paciente descartará este rascunho não salvo. Deseja continuar?")) return;
                         if (requested) {
                           navigate(`/evaluation?patient_id=${encodeURIComponent(patientId)}`);
                           return;
@@ -1336,17 +1346,40 @@ function EvaluationForm({ requested }: { requested: string }) {
                     </select>
                   </div>
                 </div>
-                <Button type="button" variant={onlyPending ? "default" : "outline"} className="mt-3 min-h-12 w-full sm:w-auto"
-                  aria-pressed={onlyPending} onClick={() => setOnlyPending(value => !value)}>
-                  Somente indicadores pendentes
-                </Button>
-                <p aria-live="polite" className="mt-3 text-sm font-medium text-teal-900 dark:text-teal-100">Progresso geral: {overallScore.evaluatedParameters} de {overallScore.totalParameters} indicadores aplicáveis pontuados · {overallScore.completionPercentage}% preenchido</p>
+                <div className="mt-4 space-y-2">
+                  <p className="text-sm font-semibold text-foreground">Acesso rápido aos domínios</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant={activeDomainFilter === "all" ? "default" : "outline"} className="min-h-10" onClick={() => { setActiveDomainFilter("all"); setActiveSubdomainFilter("all"); }}>Todos</Button>
+                    {evaluationDomains.map(domain => {
+                      const progress = getDomainProgress(domain);
+                      return (
+                        <Button key={domain.title} type="button" size="sm" variant={activeDomainFilter === domain.title ? "default" : "outline"} className="min-h-10 gap-2" aria-pressed={activeDomainFilter === domain.title} onClick={() => { setActiveDomainFilter(domain.title); setActiveSubdomainFilter("all"); }}>
+                          <span aria-hidden="true">{domain.icon}</span>
+                          <span>{domain.title.replace("Domínio ", "")}</span>
+                          <span className="rounded-full bg-background/70 px-1.5 py-0.5 text-xs tabular-nums">{progress.evaluatedParameters}/{progress.totalParameters}</span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Input value={parameterSearch} onChange={event => setParameterSearch(event.target.value)} placeholder="Buscar indicador ou subdomínio..." aria-label="Buscar indicador ou subdomínio" className="min-h-12 pl-9" />
+                  </div>
+                  <Button type="button" variant={onlyPending ? "default" : "outline"} className="min-h-12 w-full sm:w-auto" aria-pressed={onlyPending} onClick={() => setOnlyPending(value => !value)}>
+                    Somente indicadores pendentes
+                  </Button>
+                </div>
+                <p aria-live="polite" className="mt-3 text-sm font-medium text-teal-900 dark:text-teal-100">Progresso geral: {overallScore.evaluatedParameters} de {overallScore.totalParameters} indicadores aplicáveis pontuados · {overallScore.completionPercentage}% preenchido{normalizedParameterSearch ? " · Busca: “" + parameterSearch.trim() + "”" : ""}</p>
               </nav>
 
-              {onlyPending && visibleDomains.length === 0 && (
-                <p role="status" className="rounded-xl border border-border bg-card p-4 text-foreground">
-                  Nenhum indicador pendente nos filtros selecionados. Desative o filtro para revisar as respostas.
-                </p>
+              {(onlyPending || normalizedParameterSearch) && visibleDomains.length === 0 && (
+                <div role="status" className="rounded-xl border border-border bg-card p-4 text-foreground">
+                  <p className="font-medium">Nenhum indicador encontrado com os filtros atuais.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Tente outro termo ou limpe a busca e os filtros para visualizar todos os indicadores.</p>
+                  <Button type="button" variant="outline" className="mt-3 min-h-11" onClick={() => { setParameterSearch(""); setOnlyPending(false); setActiveDomainFilter("all"); setActiveSubdomainFilter("all"); }}>Limpar filtros</Button>
+                </div>
               )}
               {visibleDomains.map((domain) => (
                 <div key={domain.title} className="group">
@@ -1356,6 +1389,16 @@ function EvaluationForm({ requested }: { requested: string }) {
                         {domain.icon}
                       </div>
                       <h2 className="text-xl sm:text-2xl font-bold text-foreground">{domain.title}</h2>
+                      <div className="min-w-[180px] flex-1 max-w-xs" aria-label={`Progresso de ${domain.title}`}>
+                        <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-foreground">Cobertura do domínio</span>
+                          <span className="font-bold tabular-nums text-teal-800 dark:text-teal-200">{getDomainProgress(domain).completionPercentage}%</span>
+                        </div>
+                        <div role="progressbar" aria-label={`Indicadores preenchidos em ${domain.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={getDomainProgress(domain).completionPercentage} className="h-2 overflow-hidden rounded-full bg-teal-100 dark:bg-teal-950">
+                          <div className="h-full rounded-full bg-teal-700 transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${getDomainProgress(domain).completionPercentage}%` }} />
+                        </div>
+                        <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">{getDomainProgress(domain).evaluatedParameters}/{getDomainProgress(domain).totalParameters} indicadores</p>
+                      </div>
                       
                       {/* Badge indicador de status do domínio */}
                       <div className="ml-auto flex items-center gap-2">
@@ -1429,6 +1472,15 @@ function EvaluationForm({ requested }: { requested: string }) {
                               </div>
                             )}
                           </div>
+                          <div className="mb-3 space-y-1" aria-label={`Progresso de ${subdomain.title}`}>
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="font-medium text-foreground">Progresso do subdomínio</span>
+                              <span className="font-semibold tabular-nums text-teal-800 dark:text-teal-200">{summarizeSubdomain(selections, domain.title, subdomain.title, subdomain.parameters).completionPercentage}%</span>
+                            </div>
+                            <div role="progressbar" aria-label={`Indicadores preenchidos em ${subdomain.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={summarizeSubdomain(selections, domain.title, subdomain.title, subdomain.parameters).completionPercentage} className="h-2 overflow-hidden rounded-full bg-teal-100 dark:bg-teal-950">
+                              <div className="h-full rounded-full bg-teal-700 transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${summarizeSubdomain(selections, domain.title, subdomain.title, subdomain.parameters).completionPercentage}%` }} />
+                            </div>
+                          </div>
                           
                           <Collapsible className="w-full">
                             <CollapsibleTrigger className="mb-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-teal-300 bg-card px-4 py-3 text-left text-sm font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:border-teal-700 dark:text-teal-100 dark:hover:bg-teal-950/50">
@@ -1455,15 +1507,16 @@ function EvaluationForm({ requested }: { requested: string }) {
                           <div className="space-y-3">
                             {subdomain.parameters.map((parameter, paramIndex) => {
                               if (onlyPending && !isPendingParameter(domain.title, subdomain.title, parameter)) return null;
+                              if (normalizedParameterSearch && !subdomain.title.toLocaleLowerCase("pt-BR").includes(normalizedParameterSearch) && !parameter.toLocaleLowerCase("pt-BR").includes(normalizedParameterSearch)) return null;
                               const selectionKey = `${domain.title}-${subdomain.title}-${parameter}`;
                               const currentSelection = selections[selectionKey];
                               const levels = [
-                                { value: "nao_observado", label: "Não Obs.", score: 0, bg: "bg-gray-100 dark:bg-gray-800", bgSelected: "bg-slate-700 text-white", border: "border-gray-300 dark:border-gray-600" },
-                                { value: "emergente", label: "Emerg.", score: 1, bg: "bg-red-50 dark:bg-red-950", bgSelected: "bg-red-800 text-white", border: "border-red-200 dark:border-red-800" },
-                                { value: "inconsistente", label: "Incons.", score: 2, bg: "bg-orange-50 dark:bg-orange-950", bgSelected: "bg-orange-800 text-white", border: "border-orange-200 dark:border-orange-800" },
-                                { value: "moderado", label: "Moder.", score: 3, bg: "bg-yellow-50 dark:bg-yellow-950", bgSelected: "bg-amber-800 text-white", border: "border-yellow-200 dark:border-yellow-800" },
-                                { value: "consistente", label: "Consist.", score: 4, bg: "bg-lime-50 dark:bg-lime-950", bgSelected: "bg-lime-800 text-white", border: "border-lime-200 dark:border-lime-800" },
-                                { value: "excepcional", label: "Excep.", score: 5, bg: "bg-green-50 dark:bg-green-950", bgSelected: "bg-green-800 text-white", border: "border-green-200 dark:border-green-800" },
+                                { value: "nao_observado", label: "Não observado", score: 0, idle: "border-slate-300 bg-slate-50 text-slate-800 hover:border-slate-400 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-100 dark:hover:bg-slate-800", selected: "border-slate-700 bg-slate-700 text-white ring-2 ring-slate-300 dark:border-slate-400 dark:bg-slate-700 dark:ring-slate-700" },
+                                { value: "emergente", label: "Emergente", score: 1, idle: "border-sky-200 bg-sky-50 text-sky-900 hover:border-sky-300 hover:bg-sky-100 dark:border-sky-900 dark:bg-sky-950/50 dark:text-sky-100 dark:hover:bg-sky-900/60", selected: "border-sky-700 bg-sky-700 text-white ring-2 ring-sky-200 dark:border-sky-400 dark:bg-sky-800 dark:ring-sky-900" },
+                                { value: "inconsistente", label: "Inconsistente", score: 2, idle: "border-amber-200 bg-amber-50 text-amber-950 hover:border-amber-300 hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-100 dark:hover:bg-amber-900/60", selected: "border-amber-700 bg-amber-700 text-white ring-2 ring-amber-200 dark:border-amber-400 dark:bg-amber-800 dark:ring-amber-900" },
+                                { value: "moderado", label: "Moderado", score: 3, idle: "border-teal-200 bg-teal-50 text-teal-950 hover:border-teal-300 hover:bg-teal-100 dark:border-teal-900 dark:bg-teal-950/50 dark:text-teal-100 dark:hover:bg-teal-900/60", selected: "border-teal-700 bg-teal-700 text-white ring-2 ring-teal-200 dark:border-teal-400 dark:bg-teal-800 dark:ring-teal-900" },
+                                { value: "consistente", label: "Consistente", score: 4, idle: "border-emerald-200 bg-emerald-50 text-emerald-950 hover:border-emerald-300 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-100 dark:hover:bg-emerald-900/60", selected: "border-emerald-700 bg-emerald-700 text-white ring-2 ring-emerald-200 dark:border-emerald-400 dark:bg-emerald-800 dark:ring-emerald-900" },
+                                { value: "excepcional", label: "Excepcional", score: 5, idle: "border-green-200 bg-green-50 text-green-950 hover:border-green-300 hover:bg-green-100 dark:border-green-900 dark:bg-green-950/50 dark:text-green-100 dark:hover:bg-green-900/60", selected: "border-green-700 bg-green-700 text-white ring-2 ring-green-200 dark:border-green-400 dark:bg-green-800 dark:ring-green-900" },
                               ];
                               return (
                                 <div key={paramIndex} className={`min-w-0 rounded-2xl border p-3 shadow-sm transition-colors sm:p-4 ${currentSelection ? "border-teal-400 bg-teal-50/40 dark:border-teal-700 dark:bg-teal-950/20" : "border-border bg-card"}`}>
@@ -1494,7 +1547,7 @@ function EvaluationForm({ requested }: { requested: string }) {
                                     </div>
                                   )}
                                   <p className="mb-2 text-sm font-semibold text-foreground">Nível observado</p>
-                                  <div className="grid grid-cols-2 min-[380px]:grid-cols-3 sm:grid-cols-6 gap-2" role="group" aria-label={`Pontuação do indicador: ${presentationParameterLabel(parameter)}`}>
+                                  <div className="grid grid-cols-2 min-[420px]:grid-cols-3 xl:grid-cols-6 gap-2.5" role="group" aria-label={`Pontuação do indicador: ${presentationParameterLabel(parameter)}`}>
                                     {levels.map((lvl) => {
                                       const isSelected = currentSelection === lvl.value;
                                       return (
@@ -1508,15 +1561,14 @@ function EvaluationForm({ requested }: { requested: string }) {
                                             }))
                                           }
                                           aria-pressed={isSelected}
-                                           aria-label={`${presentationParameterLabel(parameter)}: ${lvl.label}, nível ${lvl.score}`}
-                                           className={`min-h-12 rounded-lg text-sm font-semibold border transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 ${
-                                            isSelected
-                                              ? `${lvl.bgSelected} border-transparent shadow-md scale-[1.02]`
-                                              : `${lvl.bg} ${lvl.border} hover:opacity-80`
+                                           aria-label={`${presentationParameterLabel(parameter)}: ${lvl.value === "nao_observado" ? "Não Obs." : lvl.value === "emergente" ? "Emerg." : lvl.label}, nível ${lvl.score}`}
+                                           className={`group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center shadow-sm transition-all duration-150 touch-manipulation hover:-translate-y-0.5 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 ${
+                                            isSelected ? `${lvl.selected} shadow-md` : lvl.idle
                                           }`}
                                         >
-                                          <span className="block leading-tight">{lvl.label}</span>
-                                          <span className={`block text-xs sm:text-sm ${isSelected ? 'text-white' : 'text-muted-foreground'}`}>({lvl.score})</span>
+                                          <span className="text-xl font-extrabold leading-none tabular-nums">{lvl.score}</span>
+                                          <span className="text-xs font-semibold leading-tight sm:text-sm">{lvl.label}</span>
+                                          <span className="text-[10px] font-medium uppercase tracking-wide opacity-75">{isSelected ? "Selecionado" : "Selecionar"}</span>
                                         </button>
                                       );
                                     })}
