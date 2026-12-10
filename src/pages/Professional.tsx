@@ -9,7 +9,6 @@ import { ProfessionalHeader } from "./Professional/components/ProfessionalHeader
 import { PersonalInfoCard } from "./Professional/components/PersonalInfoCard";
 import { ProfessionalCredentialsCard } from "./Professional/components/ProfessionalCredentialsCard";
 import { ActionButtons } from "./Professional/components/ActionButtons";
-import { ProfessionalSectionNav } from "./Professional/components/ProfessionalSectionNav";
 
 interface ProfessionalData {
   id?: string;
@@ -232,7 +231,6 @@ export default function Professional() {
   return (
     <div className="relative min-h-screen bg-gradient-to-br from-background via-teal-50/40 to-emerald-50/20 dark:via-teal-950/20 dark:to-background">
       <div className={`relative z-10 mx-auto p-4 space-y-6 ${isMobile ? 'max-w-full px-2' : 'max-w-4xl'}`}>
-        <ProfessionalSectionNav />
         <ProfessionalHeader
           avatarUrl={avatarUrl}
           isEditing={isEditing}
